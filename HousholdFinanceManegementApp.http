@@ -1,0 +1,6 @@
+@HousholdFinanceManegementApp_HostAddress = http://localhost:5222
+
+GET {{HousholdFinanceManegementApp_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
