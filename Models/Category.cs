@@ -20,5 +20,7 @@
 
         // Parent -> child relation
         public ICollection<Category> Subcategories { get; set; } = [];
+
+        public ICollection<BudgetCategory> Budgets { get; set; } = [];
     }
 }
