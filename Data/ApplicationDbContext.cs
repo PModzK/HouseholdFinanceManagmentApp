@@ -21,6 +21,9 @@ public class ApplicationDbContext : DbContext
 
     public DbSet<Goal> Goals => Set<Goal>();
 
+    public DbSet<Budget> Budgets => Set<Budget>();
+    public DbSet<BudgetCategory> BudgetCategories => Set<BudgetCategory>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

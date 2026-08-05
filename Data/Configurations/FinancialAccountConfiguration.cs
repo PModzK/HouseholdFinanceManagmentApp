@@ -30,5 +30,9 @@ public class FinancialAccountConfiguration : IEntityTypeConfiguration<FinancialA
         builder.HasMany(x => x.Goals)
             .WithOne(x => x.FinancialAccount)
             .HasForeignKey(x => x.FinancialAccountId);
+
+        builder.HasMany(x => x.Budgets)
+            .WithOne(x => x.FinancialAccount)
+            .HasForeignKey(x => x.FinancialAccountId);
     }
 }

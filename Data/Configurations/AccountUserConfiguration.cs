@@ -24,5 +24,9 @@ public class AccountUserConfiguration : IEntityTypeConfiguration<AccountUser>
 
         builder.Property(x => x.Role)
             .HasConversion<string>();
+
+        builder.Property(x => x.Nick)
+                .HasMaxLength(50);
+
     }
 }
