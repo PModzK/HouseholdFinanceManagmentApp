@@ -18,6 +18,8 @@
 
         public FinancialAccount FinancialAccount { get; set; } = null!;
 
+        public string Nick { get; set; } = string.Empty;
+
         public AccountRole Role { get; set; }
 
         public DateTime JoinedAt { get; set; } = DateTime.UtcNow;

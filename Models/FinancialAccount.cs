@@ -4,7 +4,7 @@
     {
         public int Id { get; protected set; }
         public string Name { get; protected set; } 
-        public string Description { get; protected set; }
+        public string? Description { get; protected set; }
         public ICollection<Transaction> Transactions { get; set; } = [];
         public ICollection<AccountUser> Users { get; protected set; } = [];
         public ICollection<Goal> Goals { get; protected set; } = [];

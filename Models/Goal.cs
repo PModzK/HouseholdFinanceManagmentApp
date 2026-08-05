@@ -6,10 +6,10 @@ namespace HousholdFinanceManegementApp.Models
     {
         public int Id { get; set;}
         public string Name { get; set;}
-        public string Description {  get; set;}
+        public string? Description {  get; set;}
         public decimal TargetAmount { get; set;}
         public int FinancialAccountId { get; set; }
         public FinancialAccount FinancialAccount { get; set; } = null!;
-        public ICollection<Expense> Expenses { get; protected set; }
+        public ICollection<Expense> Expenses { get; set; } = [];
     }
 }
