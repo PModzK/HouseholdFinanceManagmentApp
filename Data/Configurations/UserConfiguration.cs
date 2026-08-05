@@ -13,9 +13,13 @@ namespace HousholdFinanceManegementApp.Data.Configurations
 
             builder.HasKey(x => x.Id);
 
-            builder.Property(x => x.Name)
+            builder.Property(x => x.FirstName)
                 .IsRequired()
-                .HasMaxLength(100);
+                .HasMaxLength(50);
+
+            builder.Property(x => x.LastName)
+                .IsRequired()
+                .HasMaxLength(50);
 
             builder.Property(x => x.Email)
                 .IsRequired()
