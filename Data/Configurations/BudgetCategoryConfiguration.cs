@@ -16,7 +16,7 @@ namespace HousholdFinanceManegementApp.Data.Configurations
 
             builder.HasOne(x => x.Budget)
                 .WithMany(x => x.Categories)
-                .HasForeignKey(x => x.Budget);
+                .HasForeignKey(x => x.BudgetId);
 
             builder.HasOne(x => x.Category)
                 .WithMany(x => x.Budgets)

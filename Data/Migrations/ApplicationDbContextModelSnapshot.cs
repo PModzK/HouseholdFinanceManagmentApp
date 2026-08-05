@@ -44,6 +44,60 @@ namespace HousholdFinanceManegementApp.Migrations
                     b.ToTable("AccountUsers");
                 });
 
+            modelBuilder.Entity("HousholdFinanceManegementApp.Models.Budget", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("FinancialAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("PlannedExpense")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("PlannedIncome")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FinancialAccountId");
+
+                    b.ToTable("Budgets");
+                });
+
+            modelBuilder.Entity("HousholdFinanceManegementApp.Models.BudgetCategory", b =>
+                {
+                    b.Property<int>("BudgetId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("PlannedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("BudgetId", "CategoryId");
+
+                    b.HasIndex("CategoryId");
+
+                    b.ToTable("BudgetCategories");
+                });
+
             modelBuilder.Entity("HousholdFinanceManegementApp.Models.Category", b =>
                 {
                     b.Property<int>("Id")
@@ -255,6 +309,36 @@ namespace HousholdFinanceManegementApp.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("HousholdFinanceManegementApp.Models.Budget", b =>
+                {
+                    b.HasOne("HousholdFinanceManegementApp.Models.FinancialAccount", "FinancialAccount")
+                        .WithMany("Budgets")
+                        .HasForeignKey("FinancialAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("FinancialAccount");
+                });
+
+            modelBuilder.Entity("HousholdFinanceManegementApp.Models.BudgetCategory", b =>
+                {
+                    b.HasOne("HousholdFinanceManegementApp.Models.Budget", "Budget")
+                        .WithMany("Categories")
+                        .HasForeignKey("BudgetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HousholdFinanceManegementApp.Models.Category", "Category")
+                        .WithMany("Budgets")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Budget");
+
+                    b.Navigation("Category");
+                });
+
             modelBuilder.Entity("HousholdFinanceManegementApp.Models.Category", b =>
                 {
                     b.HasOne("HousholdFinanceManegementApp.Models.FinancialAccount", "FinancialAccount")
@@ -340,13 +424,22 @@ namespace HousholdFinanceManegementApp.Migrations
                     b.Navigation("Category");
                 });
 
+            modelBuilder.Entity("HousholdFinanceManegementApp.Models.Budget", b =>
+                {
+                    b.Navigation("Categories");
+                });
+
             modelBuilder.Entity("HousholdFinanceManegementApp.Models.Category", b =>
                 {
+                    b.Navigation("Budgets");
+
                     b.Navigation("Subcategories");
                 });
 
             modelBuilder.Entity("HousholdFinanceManegementApp.Models.FinancialAccount", b =>
                 {
+                    b.Navigation("Budgets");
+
                     b.Navigation("Categories");
 
                     b.Navigation("Goals");
