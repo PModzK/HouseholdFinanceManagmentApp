@@ -5,7 +5,7 @@ namespace HousholdFinanceManegementApp.Models
     public class Goal
     {
         public int Id { get; set;}
-        public string Name { get; set;}
+        public string Name { get; set;} = string.Empty;
         public string? Description {  get; set;}
         public decimal TargetAmount { get; set;}
         public int FinancialAccountId { get; set; }
