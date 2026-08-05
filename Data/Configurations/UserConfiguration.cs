@@ -17,7 +17,7 @@ namespace HousholdFinanceManegementApp.Data.Configurations
                 .IsRequired()
                 .HasMaxLength(50);
 
-            builder.Property(x => x.FirstName)
+            builder.Property(x => x.LastName)
                 .IsRequired()
                 .HasMaxLength(50);
 
