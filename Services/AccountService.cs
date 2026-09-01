@@ -60,19 +60,66 @@ namespace HousholdFinanceManegementApp.Services
                 .ToListAsync();
         }
 
-        public Task<AccountDto?> GetByIdAsync(int accountId, int userId)
+        public async Task<AccountDto?> GetByIdAsync(int accountId, int userId)
         {
-            throw new NotImplementedException();
+            var account = await _context.Accounts.SingleOrDefaultAsync(x => x.Id == accountId);
+
+            if (account is null)
+            {
+                throw new Exception("The account does not exist");
+            }
+
+            if (!account.Users.Any(u => u.UserId == userId))
+            {
+                throw new Exception("The user does not have access to this account");
+            }
+
+            return new AccountDto {
+                Id = account.Id,
+                Name = account.Name,
+                Description = account.Description
+            };
         }
 
-        public Task UpdateAsync(int accountId, UpdateAccountDto dto, int userId)
+        public async Task UpdateAsync(int accountId, UpdateAccountDto dto, int userId)
         {
-            throw new NotImplementedException();
+            var account = await _context.Accounts.SingleOrDefaultAsync(x => x.Id == accountId);
+
+            if (account is null)
+            {
+                throw new Exception("The account does not exist");
+            }
+
+            var user = account.Users.FirstOrDefault(u => u.UserId == userId);
+
+            if (user is null || user.Role != AccountRole.Administrator || user.Role != AccountRole.Owner)
+            {
+                throw new Exception("User cannot update this account");
+            }
+
+            account.Name = dto.Name;
+            account.Description = dto.Description;
+            await _context.SaveChangesAsync();
         }
 
-        public Task DeleteAsync(int accountId, int userId)
+        public async Task DeleteAsync(int accountId, int userId)
         {
-            throw new NotImplementedException();
+            var account = await _context.Accounts.SingleOrDefaultAsync(x => x.Id == accountId);
+
+            if (account is null)
+            {
+                throw new Exception("The account does not exist");
+            }
+
+            var user = account.Users.FirstOrDefault(u => u.UserId == userId);
+
+            if (user is null || user.Role != AccountRole.Owner)
+            {
+                throw new Exception("User cannot delete this account");
+            }
+
+            _context.Accounts.Remove(account);
+            await _context.SaveChangesAsync();
         }
     }
 }
