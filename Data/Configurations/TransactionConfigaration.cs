@@ -10,13 +10,33 @@ namespace HousholdFinanceManegementApp.Data.Configurations
         {
             builder.UseTptMappingStrategy();
 
-            builder.Property(x => x.Amount)
+            builder.HasKey(t => t.Id);
+
+            builder.Property(t => t.Amount)
                 .HasPrecision(18, 2);
 
+            builder.Property(t => t.Description)
+                .HasMaxLength(100);
+
             builder.HasOne(t => t.FinancialAccount)
-            .WithMany(a => a.Transactions)
-            .HasForeignKey(t => t.FinancialAccountId)
-            .OnDelete(DeleteBehavior.Restrict);
+                .WithMany(a => a.Transactions)
+                .HasForeignKey(t => t.FinancialAccountId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne(t => t.Category)
+                .WithMany()
+                .HasForeignKey(t => t.CategoryId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            builder.HasOne(t => t.CreatedByUser)
+                .WithMany()
+                .HasForeignKey(t => t.CreatedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne(t => t.RecurringTransaction)
+                .WithMany(r => r.GeneratedTransactions)
+                .HasForeignKey(t => t.RecurringTransactionId)
+                .OnDelete(DeleteBehavior.SetNull);
         }
     }
 }

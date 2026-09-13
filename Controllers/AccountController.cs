@@ -9,7 +9,7 @@ namespace HousholdFinanceManegementApp.Controllers
     [ApiController]
     [Authorize]
     [Route("api/accounts")]
-    public class AccountController : ControllerBase
+    public class AccountController : ApiControllerBase
     {
         private readonly IAccountService _accountService;
 
@@ -57,11 +57,6 @@ namespace HousholdFinanceManegementApp.Controllers
             await _accountService.DeleteAsync(id, GetUserId());
 
             return NoContent();
-        }
-
-        private int GetUserId()
-        {
-            return int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         }
     }
 }

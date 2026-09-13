@@ -10,49 +10,38 @@ namespace HousholdFinanceManegementApp.Services
     public class CategoryService : ICategoryService
     {
         private readonly ApplicationDbContext _context;
+        private readonly IAccountAuthorizationService _authorizationService;
 
-        public CategoryService(ApplicationDbContext context)
+        public CategoryService(ApplicationDbContext context, IAccountAuthorizationService authorizationService)
         {
             _context = context;
+            _authorizationService = authorizationService;
         }
 
-        public async Task<CategoryDto> CreateAsync(CreateCategoryDto dto, int userId, int accountId)
+        public async Task<CategoryDto> CreateAsync(int accountId, int userId, CreateCategoryDto dto)
         {
-            var account = await _context.Accounts.SingleOrDefaultAsync(x => x.Id == accountId);
-
-            if (account is null)
-            {
-                throw new Exception("The account does not exist");
-            }
-
-            var user = account.Users.FirstOrDefault(u => u.UserId == userId);
-
-
-            if (user is null || user.Role != AccountRole.Administrator || user.Role != AccountRole.Owner)
-            {
-                throw new Exception("User cannot update this account");
-            }
+            await _authorizationService.GetAuthorizedMemberAsync(accountId, userId,
+                role => role == AccountRole.Administrator || role == AccountRole.Owner);
 
             var category = new Category
             {
                 Name = dto.Name,
                 Icon = dto.Icon,
                 Color = dto.Color,
-                FinancialAccountId = account.Id,
-                ParentCategoryId = dto.ParentCategoryId,
+                FinancialAccountId = accountId,
+                ParentCategoryId = dto.ParentCategoryId
             };
 
             if (dto.ParentCategoryId is not null)
             {
-                var parentCategory = await _context.Categories.SingleOrDefaultAsync(c => c.Id == dto.ParentCategoryId);
-                if (parentCategory is null)
-                {
-                    throw new Exception("Selected parent category does not exist");
-                }
+                var parentCategory = await _context.Categories
+                    .SingleOrDefaultAsync(c => c.Id == dto.ParentCategoryId && c.FinancialAccountId == accountId);
 
-                parentCategory.Subcategories.Add(category);
+                if (parentCategory is null)
+                    throw new Exception("Selected parent category does not exist");
             }
 
+            _context.Categories.Add(category);
             await _context.SaveChangesAsync();
 
             return new CategoryDto
@@ -61,16 +50,26 @@ namespace HousholdFinanceManegementApp.Services
                 Name = category.Name,
                 Color = category.Color,
                 Icon = category.Icon,
-                ParentCategoryId = category.Id,
+                ParentCategoryId = category.ParentCategoryId
             };
         }
 
-        public async Task<IEnumerable<CategoryDto>> GetAllAsync(int userId, int accountId)
+        public async Task<IEnumerable<CategoryDto>> GetAllAsync(int accountId)
         {
-            throw new NotImplementedException();
+            return await _context.Categories
+                .Where(c => c.FinancialAccountId == accountId)
+                .Select(c => new CategoryDto
+                {
+                    Id = c.Id,
+                    Name = c.Name,
+                    Color = c.Color,
+                    Icon = c.Icon,
+                    ParentCategoryId = c.ParentCategoryId
+                })
+                .ToListAsync();
         }
 
-        public async Task<CategoryDto?> GetByIdAsync(int accountId, int userId, int categoryId)
+        public async Task<CategoryDto?> GetByIdAsync(int accountId, int categoryId)
         {
             var category = await _context.Categories
                 .SingleOrDefaultAsync(c =>
@@ -78,42 +77,28 @@ namespace HousholdFinanceManegementApp.Services
                     c.FinancialAccountId == accountId);
 
             if (category is null)
-            {
-                throw new Exception("The category does not exist");
-            }
+                return null;
 
             return new CategoryDto
             {
-                Name = category.Name
+                Id = category.Id,
+                Name = category.Name,
+                Color = category.Color,
+                Icon = category.Icon,
+                ParentCategoryId = category.ParentCategoryId
             };
         }
 
         public async Task UpdateAsync(int accountId, int userId, UpdateCategoryDto dto, int categoryId)
         {
-            var accountUser = await _context.AccountUsers
-                .SingleOrDefaultAsync(x =>
-                    x.UserId == userId &&
-                    x.FinancialAccountId == accountId);
-
-            if (accountUser == null ||
-                (accountUser.Role != AccountRole.Owner &&
-                 accountUser.Role != AccountRole.Administrator))
-            {
-                throw new Exception("You do not have permission.");
-            }
-
+            await _authorizationService.GetAuthorizedMemberAsync(accountId, userId,
+                role => role == AccountRole.Administrator || role == AccountRole.Owner);
 
             var category = await _context.Categories
-                .Include(c => c.ParentCategory)
-                .Include(c => c.Subcategories)
-                .SingleOrDefaultAsync(c =>
-                    c.Id == categoryId &&
-                    c.FinancialAccountId == accountId);
+                .SingleOrDefaultAsync(c => c.Id == categoryId && c.FinancialAccountId == accountId);
 
             if (category is null)
-            {
                 throw new Exception("The category does not exist");
-            }
 
             category.Name = dto.Name;
             category.Color = dto.Color;
@@ -124,53 +109,43 @@ namespace HousholdFinanceManegementApp.Services
                 if (dto.ParentCategoryId == category.Id)
                     throw new Exception("Category cannot be its own parent.");
 
-                Category? newParent = null;
-
                 if (dto.ParentCategoryId.HasValue)
                 {
-                    newParent = account.Categories
-                        .FirstOrDefault(c => c.Id == dto.ParentCategoryId);
+                    var allCategories = await _context.Categories
+                        .Where(c => c.FinancialAccountId == accountId)
+                        .ToDictionaryAsync(c => c.Id);
 
-                    if (newParent == null)
+                    if (!allCategories.TryGetValue(dto.ParentCategoryId.Value, out var newParent))
                         throw new Exception("Parent category not found.");
 
-                    var current = newParent;
-
-                    while (current != null)
+                    int? currentId = newParent.Id;
+                    while (currentId.HasValue)
                     {
-                        if (current.Id == category.Id)
+                        if (currentId.Value == category.Id)
                             throw new Exception("Circular category hierarchy.");
 
-                        current = current.ParentCategory;
+                        currentId = allCategories.TryGetValue(currentId.Value, out var currentCat)
+                            ? currentCat.ParentCategoryId
+                            : null;
                     }
                 }
+
                 category.ParentCategoryId = dto.ParentCategoryId;
             }
+
             await _context.SaveChangesAsync();
         }
 
-        public async Task DeleteAsync(int accountId, int userId, int categoryId)
+        public async Task DeleteAsync(int accountId, int categoryId, int userId)
         {
-            var account = await _context.Accounts.SingleOrDefaultAsync(x => x.Id == accountId);
+            await _authorizationService.GetAuthorizedMemberAsync(accountId, userId,
+                role => role == AccountRole.Administrator || role == AccountRole.Owner);
 
-            if (account is null)
-            {
-                throw new Exception("The account does not exist");
-            }
-
-            var user = account.Users.FirstOrDefault(u => u.UserId == userId);
-
-            if (user is null || (user.Role != AccountRole.Administrator && user.Role != AccountRole.Owner))
-            {
-                throw new Exception("User cannot delete this category");
-            }
-
-            var category = account.Categories.FirstOrDefault(c => c.Id == categoryId);
+            var category = await _context.Categories
+                .SingleOrDefaultAsync(c => c.Id == categoryId && c.FinancialAccountId == accountId);
 
             if (category is null)
-            {
                 throw new Exception("The category does not exist");
-            }
 
             _context.Categories.Remove(category);
             await _context.SaveChangesAsync();

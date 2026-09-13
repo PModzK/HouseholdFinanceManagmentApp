@@ -1,4 +1,5 @@
 using HouseholdFinanceManagementApp.Data;
+using HousholdFinanceManegementApp.BackgroundServices;
 using HousholdFinanceManegementApp.Helpers;
 using HousholdFinanceManegementApp.Models;
 using HousholdFinanceManegementApp.Services;
@@ -26,7 +27,6 @@ public partial class Program
 
 
         builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
-
 
         var jwtSettings = builder.Configuration
             .GetSection("Jwt")
@@ -60,7 +60,17 @@ public partial class Program
 
         builder.Services.AddAuthorization();
 
+        builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
         builder.Services.AddScoped<IAuthService, AuthService>();
+        builder.Services.AddScoped<IAccountAuthorizationService, AccountAuthorizationService>();
+        builder.Services.AddScoped<IAccountService, AccountService>();
+        builder.Services.AddScoped<IExpenseService, ExpenseService>();
+        builder.Services.AddScoped<IIncomeService, IncomeService>();
+        builder.Services.AddScoped<ICategoryService, CategoryService>();
+        builder.Services.AddScoped<IRecurringExpenseService, RecurringExpenseService>();
+        builder.Services.AddScoped<IRecurringIncomeService, RecurringIncomeService>();
+        builder.Services.AddScoped<IRecurringTransactionGenerationService, RecurringTransactionGenerationService>();
+        builder.Services.AddHostedService<RecurringTransactionBackgroundService>();
 
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();

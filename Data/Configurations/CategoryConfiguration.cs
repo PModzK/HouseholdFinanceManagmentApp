@@ -18,9 +18,9 @@ namespace HousholdFinanceManegementApp.Data.Configurations
             builder.Property(x => x.Color)
                 .HasMaxLength(7);
 
-            builder.HasOne(x => x.ParentCategory)
-                .WithMany(x => x.Subcategories)
-                .HasForeignKey(x => x.ParentCategoryId)
+            builder.HasOne(c => c.ParentCategory)
+                .WithMany(c => c.Subcategories)
+                .HasForeignKey(c => c.ParentCategoryId)
                 .OnDelete(DeleteBehavior.Restrict);
         }
     }

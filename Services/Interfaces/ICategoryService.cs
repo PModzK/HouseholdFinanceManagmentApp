@@ -5,11 +5,11 @@ namespace HousholdFinanceManegementApp.Services.Interfaces
 {
     public interface ICategoryService
     {
-        Task<CategoryDto> CreateAsync(CreateCategoryDto dto, int userId, int accountId);
+        Task<CategoryDto> CreateAsync(int accountId, int userId, CreateCategoryDto dto);
 
-        Task<IEnumerable<CategoryDto>> GetAllAsync(int userId, int accountId);
+        Task<IEnumerable<CategoryDto>> GetAllAsync(int accountId);
 
-        Task<CategoryDto?> GetByIdAsync(int accountId, int userId, int categoryId);
+        Task<CategoryDto?> GetByIdAsync(int accountId, int categoryId);
 
         Task UpdateAsync(int accountId, int userId, UpdateCategoryDto dto, int categoryId);
 

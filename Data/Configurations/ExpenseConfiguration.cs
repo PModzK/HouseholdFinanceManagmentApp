@@ -8,13 +8,8 @@ namespace HousholdFinanceManegementApp.Data.Configurations
     {
         public void Configure(EntityTypeBuilder<Expense> builder)
         {
-            builder.Property(x => x.Amount)
-                .HasPrecision(18, 2);
-
-            builder.HasOne(x => x.Goal)
-                .WithMany(g => g.Expenses)
-                .HasForeignKey(x => x.GoalId)
-                .OnDelete(DeleteBehavior.SetNull);
+            builder.ToTable("Expenses");
         }
+
     }
 }

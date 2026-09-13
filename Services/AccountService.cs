@@ -9,10 +9,12 @@ namespace HousholdFinanceManegementApp.Services
     public class AccountService : IAccountService
     {
         private readonly ApplicationDbContext _context;
+        private readonly IAccountAuthorizationService _authorizationService;
 
-        public AccountService(ApplicationDbContext context)
+        public AccountService(ApplicationDbContext context, IAccountAuthorizationService authorizationService)
         {
             _context = context;
+            _authorizationService = authorizationService;
         }
 
         public async Task<AccountDto> CreateAsync(CreateAccountDto dto, int userId)
@@ -31,7 +33,7 @@ namespace HousholdFinanceManegementApp.Services
             var accountUser = new AccountUser
             {
                 UserId = userId,
-                FinancialAccountId = account.Id,
+                FinancialAccount = account,
                 Role = AccountRole.Owner
             };
 
@@ -62,19 +64,15 @@ namespace HousholdFinanceManegementApp.Services
 
         public async Task<AccountDto?> GetByIdAsync(int accountId, int userId)
         {
+            await _authorizationService.GetAuthorizedMemberAsync(accountId, userId, _ => true);
+
             var account = await _context.Accounts.SingleOrDefaultAsync(x => x.Id == accountId);
 
             if (account is null)
-            {
-                throw new Exception("The account does not exist");
-            }
+                return null;
 
-            if (!account.Users.Any(u => u.UserId == userId))
+            return new AccountDto
             {
-                throw new Exception("The user does not have access to this account");
-            }
-
-            return new AccountDto {
                 Id = account.Id,
                 Name = account.Name,
                 Description = account.Description
@@ -83,19 +81,13 @@ namespace HousholdFinanceManegementApp.Services
 
         public async Task UpdateAsync(int accountId, UpdateAccountDto dto, int userId)
         {
+            await _authorizationService.GetAuthorizedMemberAsync(accountId, userId,
+                role => role == AccountRole.Administrator || role == AccountRole.Owner);
+
             var account = await _context.Accounts.SingleOrDefaultAsync(x => x.Id == accountId);
 
             if (account is null)
-            {
                 throw new Exception("The account does not exist");
-            }
-
-            var user = account.Users.FirstOrDefault(u => u.UserId == userId);
-
-            if (user is null || user.Role != AccountRole.Administrator || user.Role != AccountRole.Owner)
-            {
-                throw new Exception("User cannot update this account");
-            }
 
             account.Name = dto.Name;
             account.Description = dto.Description;
@@ -104,19 +96,13 @@ namespace HousholdFinanceManegementApp.Services
 
         public async Task DeleteAsync(int accountId, int userId)
         {
+            await _authorizationService.GetAuthorizedMemberAsync(accountId, userId,
+                role => role == AccountRole.Owner);
+
             var account = await _context.Accounts.SingleOrDefaultAsync(x => x.Id == accountId);
 
             if (account is null)
-            {
                 throw new Exception("The account does not exist");
-            }
-
-            var user = account.Users.FirstOrDefault(u => u.UserId == userId);
-
-            if (user is null || user.Role != AccountRole.Owner)
-            {
-                throw new Exception("User cannot delete this account");
-            }
 
             _context.Accounts.Remove(account);
             await _context.SaveChangesAsync();
